@@ -234,6 +234,14 @@ export async function startCombat(ctx) {
     if (top > 0.3 && top < 30) tag.position.y = top + 0.12;
   }
   function removeMob(id) { const n = npcs.get(id); if (!n) return; n.model?._mobFx?.dur(); n.obj.removeFromParent(); npcs.delete(id); if (target === n) clearTarget(); }
+  // sunucuda kaydı kalmayan (silinmiş) mobları yerelden temizler: hayalet worm'lar takip edip vurulamaz olmasın
+  async function mobSenkron() {
+    const { data, error } = await sb.from('mob_instances').select('id').eq('zone', zone);
+    if (error || !data) return;
+    const canli = new Set(data.map((r) => Number(r.id)));
+    for (const [id, n] of [...npcs.entries()]) if (id > 0 && !n.anit && !canli.has(Number(id))) removeMob(id);
+  }
+  const mobBulunamadi = (d) => d?.mesaj === 'Mob bulunamadı.';
   for (const r of rows || []) addMob(r);
   // Realtime: diğer oyuncuların vuruşları ve yeniden doğmalar
   const ch = sb.channel(`moblar:${zone}`);
@@ -610,6 +618,7 @@ export async function startCombat(ctx) {
     n.okBekle = performance.now() + (yay ? 2500 : 1500);   // sunucu ölümü / canı yanıt ya da vuruş karesi gelmeden realtime'dan düşebilir — (4.11) yakın vuruşta da: can çubuğu hasar yazısıyla birlikte azalır, ölüm hasar görünmeden olmaz
     const res = await sb.rpc('mob_attack', { p_char: me.id, p_mob: n.id, p_x: player.position.x, p_z: player.position.z, p_mx: n.pos.x, p_mz: n.pos.z });
     busy = false;
+    if (mobBulunamadi(res.data)) { attacking = false; setSlotActive(false); removeMob(n.id); mobSenkron(); return; }   // sunucuda kaydı yok: hayalet mob
     if (res.error || !res.data?.ok) { rGorsel = 0; okVardiMob(n); }
     if (res.error) { hud.notice(res.error.message, 'hata'); attacking = false; setSlotActive(false); return; }
     if (!res.data.ok) {
@@ -884,6 +893,7 @@ export async function startCombat(ctx) {
     setTimeout(() => { vurdu = true; goster(); }, 900);   // klip kesilirse
     const { data } = await sb.rpc('mob_strike', { p_char: me.id, p_mob: n.id });
     if (data?.ok) { sonuc = data; goster(); }
+    else if (mobBulunamadi(data)) { removeMob(n.id); mobSenkron(); }   // sunucuda kaydı yok: hayalet mob
   }
 
   // ---- pete saldıran mob (mob_pet_strike): hasar yazısı petin üstünde, pet darbe animasyonu; can biterse pet ölür
