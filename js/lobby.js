@@ -454,15 +454,21 @@ export async function runLobby({ sb, session, chrBase = './assets/chr' }) {
         // Yerel hesaplar: ID@gitko.local (eski @koweb.local dahil); e-posta yazılırsa doğrudan
         const giris = id.value.trim();
         let email = giris.includes('@') ? giris : null;
+        // yerel geliştirme: hesap yoksa id + şifre ile otomatik kayıt (yalnız localhost; canlı sitede kapalı)
+        const yerelOto = /^(localhost|127\.0\.0\.1)$/.test(location.hostname);
         if (!email) {
           const r = await sb.rpc('giris_eposta', { p_id: giris, p_sifre: pw.value });
-          if (r.error) { wait.close(); return message({ title: 'Login', text: r.error.message, ok: () => pw.focus() }); }
-          email = r.data || `${giris.toLowerCase()}@gitko.local`;
+          if (r.error && !yerelOto) { wait.close(); return message({ title: 'Login', text: r.error.message, ok: () => pw.focus() }); }
+          email = (!r.error && r.data) || `${giris.toLowerCase()}@gitko.local`;
         }
         // (6.11) giriş önce kalıcı olmayan geçici istemciyle: hesap GM ise oturum yalnız bu sekmeye yazılır (aynı tarayıcıda birden çok GM hesabı),
         //   değilse eskisi gibi ortak oturuma (site + diğer sekmeler)
         const gecici = window.supabase.createClient(SUPABASE_URL, SUPABASE_KEY, { auth: { persistSession: false, autoRefreshToken: false, detectSessionInUrl: false, storageKey: 'ko-gecici-giris' } });
-        const { data: gd, error } = await gecici.auth.signInWithPassword({ email, password: pw.value });
+        let { data: gd, error } = await gecici.auth.signInWithPassword({ email, password: pw.value });
+        if (error && yerelOto) {   // hesap yoksa (ya da şifre yanlış): yerelde yeni hesap aç, sonra tekrar gir
+          const { error: kayitHata } = await gecici.auth.signUp({ email, password: pw.value, options: { data: { display_name: giris } } });
+          if (!kayitHata) ({ data: gd, error } = await gecici.auth.signInWithPassword({ email, password: pw.value }));
+        }
         if (error) { wait.close(); return message({ title: 'Login', text: trErr(error), ok: () => pw.focus() }); }
         let gmHesap = false;
         try {
