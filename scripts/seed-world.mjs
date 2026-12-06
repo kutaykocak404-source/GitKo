@@ -36,10 +36,18 @@ const url = process.env.SUPABASE_URL || 'http://127.0.0.1:54321';
 const key = process.env.SUPABASE_SECRET;
 if (!key) throw new Error('SUPABASE_SECRET ortam değişkeni gerekli');
 
+// PostgREST toplu eklemede tüm satırların aynı anahtarlara sahip olmasını ister: eksik alanlar null olur.
+const unify = (rows) => {
+  const keys = new Set();
+  for (const r of rows) for (const k of Object.keys(r)) keys.add(k);
+  return rows.map((r) => Object.fromEntries([...keys].map((k) => [k, r[k] ?? null])));
+};
+
 for (const t of TABLES) {
   let done = 0;
-  for (let i = 0; i < t.rows.length; i += BATCH) {
-    const chunk = t.rows.slice(i, i + BATCH);
+  const rows = unify(t.rows);
+  for (let i = 0; i < rows.length; i += BATCH) {
+    const chunk = rows.slice(i, i + BATCH);
     const res = await fetch(`${url}/rest/v1/${t.name}?on_conflict=${t.upsert}`, {
       method: 'POST',
       headers: {
@@ -52,7 +60,7 @@ for (const t of TABLES) {
     });
     if (!res.ok) throw new Error(`${t.name} batch ${i}: HTTP ${res.status} ${await res.text()}`);
     done += chunk.length;
-    process.stdout.write(`\r${t.name} ${done}/${t.rows.length}`);
+    process.stdout.write(`\r${t.name} ${done}/${rows.length}`);
   }
   console.log();
 }
