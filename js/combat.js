@@ -744,7 +744,7 @@ export async function startCombat(ctx) {
         seviyeFx();
         window.dispatchEvent(new CustomEvent('ko-seviye'));   // başarımlar: seviye
       }
-      if (data.dead) die();
+      // mob'un ölümü (data.dead) oyuncunun ölümü değildir; oyuncu ölümü yalnız karşı vuruşta (mob_strike) işlenir
       refreshTarget(); showStats();
     }
   }
