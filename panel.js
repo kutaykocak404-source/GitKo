@@ -52,7 +52,7 @@ const PAGES = {
         <h1>GitKo — Adonis Kıtasının Yaşayan Açık Dünyası</h1>
         <p>Tamamı tarayıcıda çalışan Full HD WebGL motoru! Hesabın tarayıcı önbelleğinde saklanır; 250 Karus ve 250 El Morad akıllı bot ise Moradon pazarları, anvil yükseltmeleri, exp partileri ve Ronark Land savaşlarıyla 7/24 yaşayan bir dünya sunar.</p>
         <div class="gk-cta-row">
-          <a class="gk-btn-play" href="oyun.html">▶ HEMEN OYNA (FULL HD)</a>
+          <a class="gk-btn-play" href="oyun.html?online=1">▶ HEMEN OYNA (FULL HD)</a>
           <a class="gk-btn-sec" href="launcher.html">⚡ Launcher &amp; Önbellek</a>
           <a class="gk-btn-sec" href="magaza.html">🛒 Power Up Store</a>
         </div>
