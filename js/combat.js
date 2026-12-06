@@ -719,7 +719,10 @@ export async function startCombat(ctx) {
         if (n.model?.playOnce(mobSaldiriKlibi(n), { speed: 0.8, onStrike: vur })) n.atkUntil = performance.now() + 1125; else vur();
         setTimeout(vur, 900);
       }
-      Object.assign(S, { hp: data.hp, max_hp: data.max_hp, mp: data.mp, max_mp: data.max_mp, exp: Number(data.exp), level: data.level, gold: Number(data.gold) });
+      // yalnız yanıtta gerçekten bulunan alanlar yazılır (mob_attack gibi yanıtlarda hp/exp yok; undefined/NaN olmasın)
+      for (const [k, v] of [['hp', data.hp], ['max_hp', data.max_hp], ['mp', data.mp], ['max_mp', data.max_mp], ['level', data.level], ['exp', data.exp], ['gold', data.gold]]) {
+        if (v != null && Number.isFinite(Number(v))) S[k] = Number(v);
+      }
       if (data.killed) {
         n.dead_until = data.respawn_at; n.hp = 0;
         if (Number(data.gained) > 0) hud.info(`Earned ${data.gained} Experience Points`, 'exp');
