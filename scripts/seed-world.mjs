@@ -64,4 +64,14 @@ for (const t of TABLES) {
   }
   console.log();
 }
+// Mob'ları spawner'lara göre doldur (mob_doldur_hepsi, idempotent).
+{
+  const res = await fetch(`${url}/rest/v1/rpc/mob_doldur_hepsi`, {
+    method: 'POST',
+    headers: { apikey: key, Authorization: `Bearer ${key}`, 'Content-Type': 'application/json' },
+    body: '{}',
+  });
+  if (!res.ok) throw new Error(`mob_doldur_hepsi: HTTP ${res.status} ${await res.text()}`);
+  console.log(`mob_instances doldurildu: ${await res.text()} yeni mob`);
+}
 console.log('Tamam.');
