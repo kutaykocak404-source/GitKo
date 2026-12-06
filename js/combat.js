@@ -156,6 +156,8 @@ export async function startCombat(ctx) {
   const minorBekleyen = new Set();
   const minorBorc = () => { let mp = 0, hp = 0; for (const b of minorBekleyen) { mp += b.mp; hp += b.hp; } return { mp, hp }; };
   const gorHp = () => { const b = minorBorc(); return Math.min(S.max_hp, S.hp + b.hp); };
+  // yanıttaki yalnız gerçek sayısal alanları durum nesnesine yazar (eksik alan undefined/NaN olmaz)
+  const yazS = (d) => { for (const k of ['hp', 'max_hp', 'mp', 'max_mp', 'level', 'exp', 'gold']) { const v = d?.[k]; if (v != null && Number.isFinite(Number(v))) S[k] = Number(v); } };
   const showStats = () => { const b = minorBorc(), hp = Math.min(S.max_hp, S.hp + b.hp); hud.stats({ ...S, hp, mp: Math.max(0, S.mp - b.mp), expNext: expNext(S.level) }); state.net?.can?.(hp, S.max_hp, S.dead); };   // canım diğer oyunculara anlık
   showStats(); hud.show();
 
@@ -1268,7 +1270,7 @@ export async function startCombat(ctx) {
     if (d.ok_kalan != null) okYenile(d.ok_kalan);
     if (s.bicak) state.inv?.reload?.();   // Throwing Knife: çantadan 1 Throwing-knife harcandı
     if (d.genel) state.genelBekleme = { bit: performance.now() + d.genel * 1000, top: d.genel * 1000 };
-    Object.assign(S, { hp: d.hp, max_hp: d.max_hp, mp: d.mp, max_mp: d.max_mp }); showStats();
+    yazS(d); showStats();
     const vur = () => {
       const bas = (state.arena?.konum?.(pid) || hp).clone().add(new THREE.Vector3(0, 2.1, 0));
       const zayif = s.tip1 === 4;   // Illusion: hasar yok, etki rakibin üstünde
@@ -1810,7 +1812,7 @@ export async function startCombat(ctx) {
           buyuEtki(m, r, s);
         }
       }
-      Object.assign(S, { hp: d.hp, max_hp: d.max_hp, mp: d.mp, max_mp: d.max_mp }); showStats();
+      yazS(d); showStats();
       if (d.tip === 4) state.inv?.stats?.();
     };
     // görsel vuruş bitişi (ok uçuşu / vuruş karesi / uçan efekt): Genie bu ana kadar yeni yetenek ya da normal vuruş başlatmaz —
@@ -1845,7 +1847,7 @@ export async function startCombat(ctx) {
         if (r.ok && r.anit) { state.towers?.anitSonuc?.(r); if (fxHedef) zeminFx(fxHedef, m, 0.6, 1, true, ortaY(m)); }
         else if (r.ok) { m.aggro = true; m.aggroAt = performance.now(); applyHit(m, r, { fx: !fxHedef, ad: s.ad, darbe: s.tip1 === 1 && !buyucuMu() ? 'kirmizi' : false }); okVardiMob(m); if (fxHedef) zeminFx(fxHedef, m, 0.6, 1, true, ortaY(m)); }
         else if (r.ok_iska) floatText(m.pos, 'Iska', 'iska');
-        if (k === 0) { Object.assign(S, { hp: d.hp, max_hp: d.max_hp, mp: d.mp, max_mp: d.max_mp }); showStats(); }
+        if (k === 0) { yazS(d); showStats(); }
         if (k === yelpaze.length - 1) okVardiMob(n);
       }, { fx: fxFly, aci: baskaMob(r) ? 0 : YELPAZE[k] || 0, gec: !!r.ok_iska || !!r.gorsel && k > 0, gecik: k * 15, iz2: COKLU ? 10203 : 0 }));
       else yelpaze.forEach((r, k) => okAt(n.pos, sure, () => {
@@ -1853,7 +1855,7 @@ export async function startCombat(ctx) {
         if (r.ok && r.anit) { state.towers?.anitSonuc?.(r); if (fxHedef) zeminFx(fxHedef, m, 0.6, 1, true, ortaY(m)); }
         else if (r.ok) { m.aggro = true; m.aggroAt = performance.now(); applyHit(m, r, { fx: !fxHedef, ad: s.ad, darbe: s.tip1 === 1 && !buyucuMu() ? 'kirmizi' : false }); okVardiMob(m); if (fxHedef) zeminFx(fxHedef, m, 0.6, 1, true, ortaY(m)); }
         else if (r.ok_iska) floatText(m.pos.clone().add(new THREE.Vector3(0, 2, 0)), 'Iska', 'iska');
-        if (k === oklar.length - 1) { Object.assign(S, { hp: d.hp, max_hp: d.max_hp, mp: d.mp, max_mp: d.max_mp }); showStats(); okVardiMob(n); }
+        if (k === oklar.length - 1) { yazS(d); showStats(); okVardiMob(n); }
       }, { fx: fxFly, gecik: k * 110 }));
       };
       if (vurusOldu) okSalvo();
