@@ -2,7 +2,11 @@
 // Provides window.supabase.createClient(...) backed by localStorage + IndexedDB + ./assets/solo/*.json
 (() => {
   const g = globalThis;
-  if (typeof location !== 'undefined' && /[?&]online=1\b/.test(location.search)) return;
+  // Online: ?online=1 veya localhost/github.io dışındaki her alan adı (VPS). Solo: localhost ya da ?solo=1.
+  const soloHost = typeof location === 'undefined' || /^(localhost|127\.0\.0\.1)$/.test(location.hostname) || /\.github\.io$/.test(location.hostname);
+  const forceOnline = typeof location !== 'undefined' && /[?&]online=1\b/.test(location.search);
+  const forceSolo = typeof location !== 'undefined' && /[?&]solo=1\b/.test(location.search);
+  if (!forceSolo && (forceOnline || !soloHost)) return;
   if (g.supabase && !g.__koRealSupabase) g.__koRealSupabase = g.supabase;
 
   const STORAGE_KEY = 'gitko-solo-v1';
