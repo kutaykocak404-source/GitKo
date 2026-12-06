@@ -14,7 +14,7 @@
     else if (forceOnline) sessionStorage.setItem(ONLINE_KEY, '1');
     sekmeOnline = sessionStorage.getItem(ONLINE_KEY) === '1';
   } catch {}
-  if (!forceSolo && (forceOnline || sekmeOnline || !soloHost)) return;
+  if (!forceSolo) return;   // varsayılan: her zaman online (botlu solo yalnız ?solo=1 ile)
   if (g.supabase && !g.__koRealSupabase) g.__koRealSupabase = g.supabase;
 
   const STORAGE_KEY = 'gitko-solo-v1';
