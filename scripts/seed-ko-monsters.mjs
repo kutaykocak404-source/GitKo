@@ -103,5 +103,6 @@ await post('monsters', monsters, 'sid');
 // monster_drops: önce temizle, sonra yaz (id serial)
 const del = await fetch(`${URL_BASE}/rest/v1/monster_drops?id=gt.0`, { method: 'DELETE', headers: headers({ Prefer: 'return=minimal' }) });
 if (!del.ok) throw new Error(`monster_drops temizleme: ${del.status} ${await del.text()}`);
-await post('monster_drops', drops, null);
+// monster_drops.id otomatik artmıyor: 1'den başlayarak ver
+await post('monster_drops', drops.map((d, i) => ({ id: i + 1, ...d })), null);
 console.log('Tamam.');
