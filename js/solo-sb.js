@@ -6,7 +6,15 @@
   const soloHost = typeof location === 'undefined' || /^(localhost|127\.0\.0\.1)$/.test(location.hostname) || /\.github\.io$/.test(location.hostname);
   const forceOnline = typeof location !== 'undefined' && /[?&]online=1\b/.test(location.search);
   const forceSolo = typeof location !== 'undefined' && /[?&]solo=1\b/.test(location.search);
-  if (!forceSolo && (forceOnline || !soloHost)) return;
+  // Sekme içinde tercih korunur: lobi/launcher sayfa geçişlerinde ?online=1 düşse bile online kalır.
+  const ONLINE_KEY = 'ko-online';
+  let sekmeOnline = false;
+  try {
+    if (forceSolo) sessionStorage.removeItem(ONLINE_KEY);
+    else if (forceOnline) sessionStorage.setItem(ONLINE_KEY, '1');
+    sekmeOnline = sessionStorage.getItem(ONLINE_KEY) === '1';
+  } catch {}
+  if (!forceSolo && (forceOnline || sekmeOnline || !soloHost)) return;
   if (g.supabase && !g.__koRealSupabase) g.__koRealSupabase = g.supabase;
 
   const STORAGE_KEY = 'gitko-solo-v1';
