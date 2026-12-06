@@ -750,6 +750,7 @@ export async function startCombat(ctx) {
   }
 
   function die() {
+    console.trace('[KO-DEBUG] die() çağrıldı', { hp: S.hp, dead: S.dead });   // GEÇİCİ: ölümün kaynağını bulmak için
     state.dinlen?.kalk(true);
     S.dead = true; attacking = false; clearTarget(); state.frozen = true; state.net?.can?.(0, S.max_hp, true);   // herkesin hedefinden çıkar
     state.buffHiz = null; state.savasciGrup?.clear?.(); dispatchEvent(new Event('ko-olum'));   // ölünce Swift / Light Feet / Sprint silinir
