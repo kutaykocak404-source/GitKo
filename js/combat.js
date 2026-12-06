@@ -775,7 +775,7 @@ export async function startCombat(ctx) {
         state.net?.halt?.(); const u = new URL(location.href); u.searchParams.set('karakter', me.id); location.replace(u.toString()); return;
       }
       if (data?.ok) {
-        S.dead = false; S.hp = data.hp; state.frozen = false; hud.dead(false); state.avatar?.stopOnce(true);
+        S.dead = false; S.hp = data.hp; if (data.max_hp != null) S.max_hp = Number(data.max_hp); if (data.max_mp != null) S.max_mp = Number(data.max_mp); state.frozen = false; hud.dead(false); state.avatar?.stopOnce(true);
         dispatchEvent(new Event('ko-dirilis'));
         state.gorunmez?.koruma?.(5); hud.info?.('Respawn protection: you are immune to damage for 5 seconds.', 'beceri');   // sunucu revive koruma_bitis = +5 sn   // beceri etkileri silinir, yalnız scroll/eşya etkileri kalır (sunucu revive ile aynı)
         setTimeout(() => state.inv?.stats?.(), 300);   // ölü poz anında kalkar (herkeste)
