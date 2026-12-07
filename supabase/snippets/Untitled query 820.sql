@@ -1,0 +1,1 @@
+select count(*) from public.magic_type7;
