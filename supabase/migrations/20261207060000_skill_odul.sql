@@ -1,0 +1,67 @@
+-- skill_use: skill ile öldürülen mob da exp ve sandık verir (mob_attack ile aynı ödül düzeni).
+-- Önceden skill kill'lerinde exp/ganimet verilmiyordu. Hasar ve mp mantığı 20261206150000_skill_basic.sql ile aynıdır.
+
+create or replace function public.skill_use(p_char bigint, p_skill text, p_mob text, p_x real, p_z real, p_mx real, p_mz real)
+returns jsonb language plpgsql security definer set search_path = public as $$
+declare
+  c_str integer; c_mp integer; c_dead boolean;
+  mg record; mt record;
+  mob_id bigint := nullif(p_mob, '')::bigint;
+  base integer; dmg integer; mb_hp integer;
+  m_sid integer; m_zone text; m_x real; m_z real; m_exp integer;
+  m_box bigint; m_gain integer; ek jsonb;
+begin
+  select str, mp, dead into c_str, c_mp, c_dead from public.characters where id = p_char;
+  if not found then return jsonb_build_object('ok', false, 'reason', 'karakter yok'); end if;
+  if c_dead then return jsonb_build_object('ok', false, 'reason', 'ölü'); end if;
+
+  select * into mg from public.magic where magic_num = nullif(p_skill, '')::integer;
+  if not found then return jsonb_build_object('ok', false, 'reason', 'bilinmeyen yetenek'); end if;
+  if mg.type1 <> 1 then return jsonb_build_object('ok', false, 'reason', 'bu yetenek henüz desteklenmiyor'); end if;
+
+  select * into mt from public.magic_type1 where i_num = mg.magic_num;
+  if not found then return jsonb_build_object('ok', false, 'reason', 'hasar verisi yok'); end if;
+
+  if mob_id is null then
+    return jsonb_build_object('ok', false, 'reason', 'hedef yok');
+  end if;
+  select mi.sid, mi.zone, mi.x, mi.z, coalesce(m.exp, 0) into m_sid, m_zone, m_x, m_z, m_exp
+  from public.mob_instances mi left join public.monsters m on m.sid = mi.sid
+  where mi.id = mob_id;
+  if not found then return jsonb_build_object('ok', false, 'reason', 'hedef yok'); end if;
+
+  if mg.msp > 0 and c_mp < mg.msp then
+    return jsonb_build_object('ok', false, 'reason', 'Not enough MP/SP.');
+  end if;
+  if mg.msp > 0 then
+    update public.characters set mp = mp - mg.msp where id = p_char returning mp into c_mp;
+  end if;
+
+  if random() * 100 >= mt.hit_rate then
+    return jsonb_build_object('ok', true, 'hit', false, 'damage', 0, 'killed', false,
+      'mob_hp', null, 'yansit', 0, 'dead', false, 'back', 0, 'mp', c_mp);
+  end if;
+
+  base := floor(c_str * 0.6 + random() * 10)::integer;
+  dmg := greatest(1, floor(base * (mt.hit / 100.0) * (mt.add_damage / 100.0) * (mt.add_dmg_perc_to_npc / 100.0))::integer);
+
+  update public.mob_instances set hp = hp - dmg where id = mob_id returning hp into mb_hp;
+  if mb_hp <= 0 then
+    -- sandık: istemcinin gördüğü mob konumu (yoksa sunucudaki son konum)
+    m_box := public.loot_roll(m_sid, m_zone,
+                              coalesce(nullif(p_mx, 0), m_x),
+                              coalesce(nullif(p_mz, 0), m_z));
+    m_gain := floor(m_exp * public.exp_carpan())::integer;
+    delete from public.mob_instances where id = mob_id;
+    ek := public.exp_ekle(p_char, m_gain);
+    return jsonb_build_object('ok', true, 'hit', true, 'damage', dmg, 'killed', true,
+      'mob_hp', 0, 'yansit', dmg, 'dead', true, 'back', 0, 'mp', c_mp, 'box', m_box,
+      'gained', m_gain, 'exp', ek->'exp', 'level', ek->'level', 'levelup', ek->'levelup', 'points', ek->'points');
+  end if;
+
+  return jsonb_build_object('ok', true, 'hit', true, 'damage', dmg, 'killed', false,
+    'mob_hp', mb_hp, 'yansit', dmg, 'dead', false, 'back', 0, 'mp', c_mp);
+end;
+$$;
+
+grant execute on function public.skill_use(bigint, text, text, real, real, real, real) to anon, authenticated;
