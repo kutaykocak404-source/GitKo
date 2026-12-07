@@ -1762,6 +1762,8 @@ export async function startCombat(ctx) {
       (state.savasciGrup ||= new Map()).set(Number(s.id) % 1000, { bit: performance.now() + sure * 1000, id: s.id });
     }
     if (Number(s.mp) > 0) hud.info?.(`${Number(s.mp)} ${spMi() ? 'SP' : 'MP'} Used`, 'harca');
+    // kendine buff (sunucu magic.type1 = 4): etki çubuğuna hemen ekle; süre sunucunun bitiş zamanından (epoch sn)
+    if (d.buff) dispatchEvent(new CustomEvent('ko-etki', { detail: { id: s.id, ad: s.ad, sure: Math.max(0, Number(d.until) - Date.now() / 1000), tip: 'buff', anahtar: 'buff:skill_' + s.id } }));
     if (n) { n.aggro = true; n.aggroAt = performance.now(); n.petHedef = false; }
     // sunucu skill_use üst seviye hasar döndürür (damage / yansit / mob_hp); mob hedefi için normal saldırıdaki gibi yazı ve can
     if (n && d.hit && Number(d.yansit) > 0) { floatText(n.pos.clone().add(new THREE.Vector3(0, 2, 0)), String(d.yansit), "o"); hud.info?.(`${n.t.name} received ${d.yansit} damage`, "o"); if (d.mob_hp != null) { n.hp = Number(d.mob_hp); if (target === n) refreshTarget(); } }
