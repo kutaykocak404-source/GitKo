@@ -277,6 +277,15 @@ export async function startLoot({ sb, character, world, state, player, hud, came
       if (var_ && at) { var_.obj.position.set(at.x, state.heightAt(at.x, at.z), at.z); if (at.name) var_.row.mob_name ||= at.name; return; }
       add({ id: data.box, zone, x: data.box_x, z: data.box_z, owner: character.id, items: data.drops || [], gold: data.box_gold || 0, mob_name: at?.name, mob_id: at?.mob ?? null, expires_at: new Date(Date.now() + 20000).toISOString() }, at);
       const b = boxes.get(data.box); if (b) state.pet?.kutuDustu?.(data.box, b.obj.position.x, b.obj.position.z);   // peri / pet Toplama: otomatik toplama
+      // sunucu RPC yanıtında eşya/altın dönmüyor: sandığın içeriğini veritabanından al
+      sb.from('loot_boxes').select('items,gold').eq('id', data.box).maybeSingle().then(({ data: row }) => {
+        const bx = boxes.get(data.box); if (!bx || !row) return;
+        bx.row.items = (row.items || []).filter(Boolean).map((x) => ({ ...x }));
+        bx.row.gold = row.gold || 0;
+        bx.srv = bx.row.items.slice();
+        onYukle(bx.row.items);
+        if (openId === data.box) render();
+      });
     },
     /** sandık penceresini aç (test / kısayol) */
     ac(id) { open(id); },
