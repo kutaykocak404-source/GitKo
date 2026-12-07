@@ -526,7 +526,7 @@ export async function startCombat(ctx) {
     rKomboDene();
     if (takiliYay() && okSayisi() < 1) { okYokUyari(); attacking = false; setSlotActive(false); return; }
     if ((!target || isDead(target)) && state.towers?.anitHedef) { state.towers.anitSaldir(); return; }   // seçili anıt: R ile vur
-    if (!target || isDead(target)) { const n = nearest(); if (!n) return hud.notice('No target.', 'hata'); selectTarget(n); }
+    if (!target || isDead(target)) return;   // R yeni hedef seçmez: hedef yoksa / öldüyse sessizce saldırı başlamaz
     if (!attacking) hud.info?.(`Beginning attack on ${target?.t?.name || ''}`, 'o');
     attacking = true; setSlotActive(true);
   }
@@ -1736,7 +1736,7 @@ export async function startCombat(ctx) {
     const dostSec = dostYet ? Number(state.seciliOyuncu?.id) || 0 : 0;
     const dostId = dostSec && dostSec !== Number(me.id) ? dostSec : null;
     const dostPos = dostId ? state.arena?.oyuncu?.(dostId)?.obj?.position : null;
-    try { res = await sb.rpc('skill_use', { p_char: me.id, p_skill: s.id, p_mob: cagirMi ? cagirId : partiYet ? partiId : dostId ?? n?.id ?? null, p_x: player.position.x, p_z: player.position.z, p_mx: n?.pos.x ?? alanP?.x ?? blinkP?.x ?? partiPos?.x ?? dostPos?.x ?? null, p_mz: n?.pos.z ?? alanP?.z ?? blinkP?.z ?? partiPos?.z ?? dostPos?.z ?? null }); }
+    try { res = await sb.rpc('skill_use', { p_char: me.id, p_skill: s.id, p_mob: cagirMi ? cagirId : partiYet ? partiId : dostId ?? n?.id ?? null, p_x: player.position.x, p_z: player.position.z, p_mx: n?.pos.x ?? alanP?.x ?? blinkP?.x ?? partiPos?.x ?? dostPos?.x ?? null, p_mz: n?.pos.z ?? alanP?.z ?? blinkP?.z ?? partiPos?.z ?? dostPos?.z ?? null, p_target: dostId }); }
     catch (e) { ucus?.iptal(); throw e; }
     finally { skillBusy = false; }
     if (res.error) { ucus?.iptal(); mpGeri(); reddet(); hud.notice(res.error.message, 'hata'); return false; }
@@ -1763,7 +1763,7 @@ export async function startCombat(ctx) {
     }
     if (Number(s.mp) > 0) hud.info?.(`${Number(s.mp)} ${spMi() ? 'SP' : 'MP'} Used`, 'harca');
     // kendine buff (sunucu magic.type1 = 4): etki çubuğuna hemen ekle; süre sunucunun bitiş zamanından (epoch sn)
-    if (d.buff) {   // kendine buff: etki çubuğu ve hız (sunucu buff süresi ve hız yüzdesi döndürür)
+    if (d.buff && d.kendine !== false) {   // kendine buff: etki çubuğu ve hız (sunucu buff süresi ve hız yüzdesi döndürür); dost hedefli buff kendi çubuğuna yazılmaz
       const kalan = Math.max(0, Number(d.until) - Date.now() / 1000);
       dispatchEvent(new CustomEvent('ko-etki', { detail: { id: s.id, ad: s.ad, sure: kalan, tip: 'buff', anahtar: 'buff:skill_' + s.id, hiz: !!(d.hiz && d.hiz !== 100) } }));
       if (d.hiz && d.hiz !== 100) state.buffHiz = { k: Number(d.hiz) / 100, until: performance.now() + kalan * 1000, id: s.id };
