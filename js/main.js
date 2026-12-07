@@ -1370,6 +1370,8 @@ $('mini-dot').addEventListener('click', (e) => {
         hud.onAddStat = async (k) => {
           const { data, error } = await BOOT.sb.rpc('add_stat', { p_char: BOOT.character.id, p_stat: k, p_n: 1 });
           if (error) { hud.notice(error.message, 'hata'); return; }
+          // sunucu başarısızlıkta {ok:false, mesaj} döner: stat verisi değil, uyarı göster, paneli bozma
+          if (!data || data.ok === false || data.str === undefined) { hud.notice(data?.mesaj || 'Stat güncellenemedi.', 'hata'); return; }
           hud.setCharStats(data); state.combat?.applyStats?.(data);
         };
       } catch (e) { console.warn('savaş başlatılamadı', e); }
