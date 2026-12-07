@@ -714,7 +714,7 @@ export async function startCombat(ctx) {
       floatText(head, data.hit ? String(data.damage) : 'Iska', data.hit ? 'o' : 'iska');
       hud.info?.(data.hit ? `${n.t.name} received ${data.damage} damage` : `${S.name || me.name} Missed.`, data.hit ? 'o' : 'iska');
       if (data.back) hud.info?.(`${data.back} HP Damage`, 'ben');
-      { const yh = data.mob_hp ?? data.npc_hp; if (yh != null) n.hp = Number(yh); }   // yanıtta can yoksa (ıska/bekle) eski değer kalır → çubuk kararmaz
+      { const yh = data.mob_hp ?? data.npc_hp; if (yh != null) { n.hp = Number(yh); if (target === n) refreshTarget(); } }   // yanıtta can yoksa (ıska/bekle) eski değer kalır → çubuk kararmaz; hedef barı da güncellenir
       if (data.hit && !data.killed) { n.model?.playOnce('struck'); if (n.t.korkuluk) n.sars = performance.now() + 350; }
       // KO: vuruşta kan efekti (FXID_BLOOD), elementli silahta hedef efekti (FXID_SWORD_*_TARGET)
       if (darbe && data.hit && data.damage > 0) darbeFx(n, darbe === 'kirmizi');
