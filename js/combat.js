@@ -139,7 +139,7 @@ export async function startCombat(ctx) {
     hepsi(() => sb.from('spawners').select('id,x,z,radius,regen_sec,enabled').eq('zone', zone).order('id')),
   ]);
   const SP = new Map((sps || []).map((x) => [x.id, x]));
-  const tpl = (m) => ({ name: m.name, level: m.level, max_hp: m.hp, damage: m.damage, defense: m.ac, attack_range: Math.max(2, Math.min(12, (m.attack_range || 20) / 10)),
+  const tpl = (m) => ({ name: m.name, level: m.level, max_hp: m.max_hp ?? m.hp,damage: m.damage, defense: m.ac, attack_range: Math.max(2, Math.min(12, (m.attack_range || 20) / 10)),
     // KO: arama menzili (search_range) 5+ olanlar oyuncuyu görünce saldırır; sandıklar (0) ve kurtlar/bandikutlar (3-4) yalnızca karşılık verir
     aggressive: (m.search_range || 0) >= 5 && (m.damage > 0 || m.atk > 0), sight: Math.min(25, Math.max(5, m.search_range || 0)),
     walk: 1.2 + Math.min(2, (m.speed1 || 1) * 0.35), run: 3.4 + Math.min(3, (m.speed2 || 3) * 0.3), delay: 1500,
