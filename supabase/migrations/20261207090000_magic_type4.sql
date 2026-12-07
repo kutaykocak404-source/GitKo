@@ -2,7 +2,6 @@
 -- Sunucu buff uygulamasını henüz yapmıyor; veri ileride kullanılacak.
 create table if not exists public.magic_type4 (
   inum integer primary key,
-  inum integer not null default 0,
   buff_type integer not null default 0,
   radius integer not null default 0,
   duration integer not null default 0,
