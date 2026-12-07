@@ -1763,10 +1763,15 @@ export async function startCombat(ctx) {
     }
     if (Number(s.mp) > 0) hud.info?.(`${Number(s.mp)} ${spMi() ? 'SP' : 'MP'} Used`, 'harca');
     // kendine buff (sunucu magic.type1 = 4): etki çubuğuna hemen ekle; süre sunucunun bitiş zamanından (epoch sn)
-    if (d.buff) dispatchEvent(new CustomEvent('ko-etki', { detail: { id: s.id, ad: s.ad, sure: Math.max(0, Number(d.until) - Date.now() / 1000), tip: 'buff', anahtar: 'buff:skill_' + s.id } }));
+    if (d.buff) {   // kendine buff: etki çubuğu ve hız (sunucu buff süresi ve hız yüzdesi döndürür)
+      const kalan = Math.max(0, Number(d.until) - Date.now() / 1000);
+      dispatchEvent(new CustomEvent('ko-etki', { detail: { id: s.id, ad: s.ad, sure: kalan, tip: 'buff', anahtar: 'buff:skill_' + s.id, hiz: !!(d.hiz && d.hiz !== 100) } }));
+      if (d.hiz && d.hiz !== 100) state.buffHiz = { k: Number(d.hiz) / 100, until: performance.now() + kalan * 1000, id: s.id };
+    }
     if (n) { n.aggro = true; n.aggroAt = performance.now(); n.petHedef = false; }
     // sunucu skill_use üst seviye hasar döndürür (damage / yansit / mob_hp); mob hedefi için normal saldırıdaki gibi yazı ve can
-    if (n && d.hit && Number(d.yansit) > 0) { floatText(n.pos.clone().add(new THREE.Vector3(0, 2, 0)), String(d.yansit), "o"); hud.info?.(`${n.t.name} received ${d.yansit} damage`, "o"); if (d.mob_hp != null) { n.hp = Number(d.mob_hp); if (target === n) refreshTarget(); } }
+    // yetenek sonucu da normal saldırıyla aynı yoldan işlenir: hasar/ıska yazısı, ölüm, sandık, deneyim (applyHit)
+    if (n && d.hit !== undefined) applyHit(n, { ...d, damage: d.damage ?? d.yansit });
     const vur = () => {
       for (const r of d.sonuc || []) {
         if (r.hedef_char != null) {   // (5.11) başka oyuncuya: dost hedefli (Minor Healing / Swift) ya da parti güçlendirmesi (Strength of Wolf) — efekt hedefte, etki hedefin istemcisine
