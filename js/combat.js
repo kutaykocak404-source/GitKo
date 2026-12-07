@@ -1763,6 +1763,8 @@ export async function startCombat(ctx) {
     }
     if (Number(s.mp) > 0) hud.info?.(`${Number(s.mp)} ${spMi() ? 'SP' : 'MP'} Used`, 'harca');
     if (n) { n.aggro = true; n.aggroAt = performance.now(); n.petHedef = false; }
+    // sunucu skill_use üst seviye hasar döndürür (damage / yansit / mob_hp); mob hedefi için normal saldırıdaki gibi yazı ve can
+    if (n && d.hit && Number(d.yansit) > 0) { floatText(n.pos.clone().add(new THREE.Vector3(0, 2, 0)), String(d.yansit), "o"); hud.info?.(`${n.t.name} received ${d.yansit} damage`, "o"); if (d.mob_hp != null) { n.hp = Number(d.mob_hp); if (target === n) refreshTarget(); } }
     const vur = () => {
       for (const r of d.sonuc || []) {
         if (r.hedef_char != null) {   // (5.11) başka oyuncuya: dost hedefli (Minor Healing / Swift) ya da parti güçlendirmesi (Strength of Wolf) — efekt hedefte, etki hedefin istemcisine
