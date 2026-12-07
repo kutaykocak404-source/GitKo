@@ -1,5 +1,5 @@
 -- Yetenek bekleme süresi (cooldown) sunucuda zorunlu kılındı.
--- magic.recasttime değeri 0,1 sn birimindedir (60 = 6,0 sn). Buff süresi magic_type4.duration (Sprint: 10 sn).
+-- magic.re_cast_time değeri 0,1 sn birimindedir (60 = 6,0 sn). Buff süresi magic_type4.duration (Sprint: 10 sn).
 -- Bekleme dolmadan aynı yetenek tekrar kullanılamaz (reddedilir, mana düşmez).
 -- Yanıt 'bekleme' (sn) ve 'hazir' (hazır olma, epoch sn) döndürür; istemci (kisayol.js) bunlarla geri sayımı gösterir.
 
@@ -35,7 +35,7 @@ begin
   if found and cd_ready > now() then
     return jsonb_build_object('ok', false, 'reason', 'Cool time', 'hazir', floor(extract(epoch from cd_ready)));
   end if;
-  cd_sn := coalesce(mg.recasttime, 0) / 10.0;
+  cd_sn := coalesce(mg.re_cast_time, 0) / 10.0;
 
   -- ---- buff dalı (kendine)
   if mg.type1 = 4 then
