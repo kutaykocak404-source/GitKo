@@ -971,7 +971,9 @@ $('mini-dot').addEventListener('click', (e) => {
 (async () => {
   try {
     status(`Loading ${hud.zoneName || ZONE}…`, 0.05);
-    const base = `${ASSETS}/${HARITA}`;
+    // ?zemin=moradon_smd → alternatif zemin klasörü (yalnızca arazi/yükseklik dosyaları); varsayılan HARITA klasörü
+    const ZEMIN_KLASOR = (params.get('zemin') || '').replace(/[^a-z0-9_]/gi, '') || HARITA;
+    const base = `${ASSETS}/${ZEMIN_KLASOR}`;
     // harita yüklenirken paralel: karakter modeli, eşya modelleri (meta + kuşanılı eşyaların dosyaları) ve envanter satırları
     // → oyun açıldığında karakter eşyalarıyla birlikte görünür (önce çıplak görünüp sonra eşya "atlamaz")
     const AVATAR_P = loadCharacterMeta(CHR_ASSETS).then((m) => m ? createCharacter(BOOT?.character?.race ?? Number(params.get('irk') || 1), { face: BOOT?.character?.face ?? 0, hair: BOOT?.character?.hair ?? 0, sacRenk: BOOT?.character?.sac_renk ?? null }) : null).catch((e) => { console.warn('karakter modeli', e); return null; });
