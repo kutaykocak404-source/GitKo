@@ -744,6 +744,7 @@ export async function startCombat(ctx) {
         n.dying = performance.now() + (n.kutu != null && data.box ? 20000 : 10000); olum(n);   // sandıklı ceset sandık kalkana dek (20 sn) yatar
         if (target === n) clearTarget();
       }
+      if (data.killed) dispatchEvent(new CustomEvent('ko-mob-oldurdum', { detail: { mob: n.t?.name, sid: n.id } }));
       if (data.gorev?.length) state.gorev?.guncelle(data.gorev);   // KO görevleri: öldürme sayacı
       if (data.parti_exp?.length) state.parti?.expYay?.(data.parti_exp, data.gained);   // (3.11) parti tecrübe payları → üyelere bildirim
       if (data.pet) state.pet?.oldurmeBilgisi?.(data.pet);   // pet deneyimi

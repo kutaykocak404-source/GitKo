@@ -60,6 +60,12 @@ export function initNpcUi({ npcs, state, player, camera, canvas, sb, character, 
     if (DONMEZ.has(Number(e.n.id))) bakan = null;
     else { if (bakan !== e) e._eskiYon = e.holder.rotation.y; e._bakT = performance.now(); bakan = e; }
     TIC?.then((t) => { ticApi = t; });
+    // Class Master (99901): 10. seviye görev NPC'si
+    if (Number(e.n.id) === 99901 && sb && character) {
+      import('./quest-sistemi.js').then(({ questInit, sinifMasterPanelAc }) => { questInit(sb, character); sinifMasterPanelAc(); }).catch((err) => console.warn('quest panel', err));
+      menuNpc = e;
+      return;
+    }
     // Kaishan (18004): KO NPC menüsü — yetenek açma
     if (Number(e.n.id) === 18004 && sb && character) {
       import('./npc-menu.js').then(({ kaishanMenu }) => kaishanMenu({ sb, character, hud, state, model: e.n.m,

@@ -1,0 +1,36 @@
+{
+  "version": 1,
+  "quests": {
+    "class_unlock_10": {
+      "id": "class_unlock_10",
+      "name": "Awakening Trial",
+      "description": "Prove your worth by hunting the creatures around Moradon. Return to the Class Master when done.",
+      "requiredLevel": 10,
+      "repeatable": false,
+      "prerequisites": [],
+      "giverNpc": "sinif_master_moradon",
+      "targets": [
+        {"key": "worm",           "name": "Worm",           "match": {"name_ilike": "Worm"},          "count": 5},
+        {"key": "earth_worm",     "name": "Earth Worm",     "match": {"name_ilike": "Earth Worm"},    "count": 5},
+        {"key": "blood_worm",     "name": "Blood Worm",     "match": {"name_ilike": "Blood Worm"},    "count": 5},
+        {"key": "bandicoot",      "name": "Bandicoot",      "match": {"name_ilike": "Bandicoot"},     "count": 5},
+        {"key": "wild_bandicoot", "name": "Wild Bandicoot", "match": {"name_ilike": "Wild Bandicoot"}, "count": 5},
+        {"key": "bulcan",         "name": "Bulcan",         "match": {"name_ilike": "Bulcan"},        "count": 5}
+      ],
+      "rewards": {
+        "gold": 75000,
+        "weapon": null,
+        "weaponPlaceholder": "PLACEHOLDER_QUEST_WEAPON_ROGUE",
+        "skillTrees": {
+          "101": [], "105": [], "106": [],
+          "102": ["Assasination", "Archery", "Defense"],
+          "107": ["Assasination", "Archery", "Defense"],
+          "108": ["Assasination", "Archery", "Defense"],
+          "103": [], "109": [], "110": [],
+          "104": [], "111": [], "112": [],
+          "113": [], "114": [], "115": []
+        }
+      }
+    }
+  }
+}

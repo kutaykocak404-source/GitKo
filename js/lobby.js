@@ -492,7 +492,7 @@ export async function runLobby({ sb, session, chrBase = './assets/chr' }) {
           const prev = JSON.parse(localStorage.getItem('gitko-saved-login') || '{}');
           localStorage.setItem('gitko-saved-login', JSON.stringify({ ...prev, id: giris, email, password: pw.value }));
         } catch {}
-        session = data?.session || (await sb.auth.getSession()).data.session; await loadAccount(); oturumDenetle(noticeScreen);
+        session = data?.session || (await sb.auth.getSession()).data.session; try { sessionStorage.removeItem('ko-hesap-tok'); } catch {} await (await import('./oturum.js')).oturumBaslat(sb); await loadAccount(); oturumDenetle(noticeScreen);
       };
       g.click('btn_ok', go);
       g.click('btn_cancel', () => (location.href = 'index.html'));

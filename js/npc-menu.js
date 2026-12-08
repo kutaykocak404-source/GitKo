@@ -296,6 +296,7 @@ export function kaishanMenu({ sb, character, hud, state, onSinif, model = 'npc_3
         hud.notice?.(d.mesaj || '', d.ok ? 'seviye' : 'hata'); hud.info?.(d.mesaj || '', d.ok ? 'beceri' : 'hata');
         if (d.class) { character.class = d.class; onSinif?.(d); }
         if (d.ok) hud.acPanel?.('beceri');   // KO: yetenek penceresi açılır
+        if (d.ok) dispatchEvent(new CustomEvent('ko-yetenek-sifirlandi'));   // yetenek penceresi sunucudaki puanları yeniden okur
       } },
       { ad: 'Reset my skill points', kalsin: true, fn: async () => {
         const u = await rpc('reset_ucret_bilgi'); if (!u) return;

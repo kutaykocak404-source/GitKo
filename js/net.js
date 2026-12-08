@@ -138,6 +138,7 @@ export function startNet({ sb, character, getLocal, onJoin, onLeave, onPos, onCh
   // konum + anlık animasyon: hareket ederken 10 Hz (yakında kimse yoksa 4 Hz), dururken 1 Hz; harekete başlayınca / durunca / animasyon değişince hemen
   // (31.10) sıra numarası zamandan başlar: F5 ile yeniden giren oyuncunun paketleri, eski oturumun numarasından küçük kalıp diğerlerinde "eski paket" sayılmasın
   let last = null, lastSent = 0, seq = Date.now(), yakinSon = 0, yakin = true;
+  let posRpcSon = 0;
   function sendPos(force) {
     if (!yuklendi()) return;
     const p = getLocal();
@@ -156,7 +157,8 @@ export function startNet({ sb, character, getLocal, onJoin, onLeave, onPos, onCh
     const pl = { id: me, s: ++seq, x: +p.x.toFixed(2), y: +p.y.toFixed(2), z: +p.z.toFixed(2), yaw: +p.yaw.toFixed(3) };
     if (Math.abs(vx) >= 0.01) pl.vx = +vx.toFixed(2); if (Math.abs(vz) >= 0.01) pl.vz = +vz.toFixed(2);
     if (p.clip && p.clip !== 'breath') pl.c = p.clip; if (p.run) pl.r = 1; if (mv) pl.mv = mv;
-    ch.send({ type: 'broadcast', event: 'pos', payload: pl });
+    if (subscribed && sb.realtime.isConnected()) ch.send({ type: 'broadcast', event: 'pos', payload: pl });
+    if (subscribed && now - posRpcSon > 1000) { posRpcSon = now; sb.rpc('pos_guncelle', { p_char: Number(me), p_x: pl.x, p_z: pl.z }).then(() => {}, () => {}); }
   }
   const sendTimer = setInterval(() => sendPos(false), 50);
 
@@ -166,7 +168,7 @@ export function startNet({ sb, character, getLocal, onJoin, onLeave, onPos, onCh
     const p = getLocal();
     if (!force && saved && Math.abs(p.x - saved.x) + Math.abs(p.z - saved.z) < 0.5 && Math.abs(p.yaw - saved.yaw) < 0.1) return;
     saved = p;
-    await sb.from('characters').update({ x: p.x, y: p.y, z: p.z, yaw: p.yaw }).eq('id', character.id);
+    await sb.from('characters').update({ y: p.y, yaw: p.yaw }).eq('id', character.id);
   }
   // oyuncunun konumu kaydedilir: hareket ettikçe 5 sn'de bir, sekme gizlenince ve çıkışta → tekrar girişte orada başlar
   const saveTimer = setInterval(save, 5000);
@@ -193,19 +195,19 @@ export function startNet({ sb, character, getLocal, onJoin, onLeave, onPos, onCh
       text = String(text).trim().slice(0, 200); if (!text) return;
       if (window.__mgSohbet) text = window.__mgSohbet(text);   // MineGuard: küfür süzgeci
       const p = getLocal();   // konum her mesajda: genel sohbet bölge ızgarasına, bağırma 150 m'ye göre süzülür
-      ch.send({ type: 'broadcast', event: 'chat', payload: { id: character.id, name: character.name, nation: character.nation, text, x: +p.x.toFixed(1), z: +p.z.toFixed(1), ...(bagir ? { b: 1 } : {}) } });
+      if (subscribed) ch.send({ type: 'broadcast', event: 'chat', payload: { id: character.id, name: character.name, nation: character.nation, text, x: +p.x.toFixed(1), z: +p.z.toFixed(1), ...(bagir ? { b: 1 } : {}) } });
       onChat(character.name, text, character.nation, 'ben', bagir ? 'bagir' : undefined);
     },
     save: () => save(true),
     /** arena vuruşu: hedefin istemcisi hasarı/ölümü gösterir (gerçek değer sunucuda) */
-    cagir(p) { genel.send({ type: 'broadcast', event: 'cagir', payload: p }); },
-    kontrol(id) { genel.send({ type: 'broadcast', event: 'kontrol', payload: { id: String(id) } }); },
-    dost(p) { genel.send({ type: 'broadcast', event: 'dost', payload: { ...p, id: String(p.id), from: me } }); },
+    cagir(p) { if (genelHazir) genel.send({ type: 'broadcast', event: 'cagir', payload: p }); },
+    kontrol(id) { if (genelHazir) genel.send({ type: 'broadcast', event: 'kontrol', payload: { id: String(id) } }); },
+    dost(p) { if (genelHazir) genel.send({ type: 'broadcast', event: 'dost', payload: { ...p, id: String(p.id), from: me } }); },
     /** oyundan çıkış / sekme kapanışı: varlık kaydı hemen silinir → diğer oyunculardan anında kalkar */
     ayril() { try { ch.send({ type: 'broadcast', event: 'bye', payload: { id: me } }); } catch {} try { genel.untrack(); } catch {} try { clearInterval(sendTimer); clearInterval(saveTimer); clearInterval(metaTimer); clearInterval(susT); setTimeout(() => { try { sb.removeChannel(ch); sb.removeChannel(genel); } catch {} }, 150); } catch {} },
     /** bölge kanalı bağlı mı + son durum (bağlantı denetimi için) */
     bagli: () => subscribed, durum: () => sonDurum,
-    pvp(p) { ch.send({ type: 'broadcast', event: 'pvp', payload: { ...p, from: me } }); },
+    pvp(p) { if (subscribed) ch.send({ type: 'broadcast', event: 'pvp', payload: { ...p, from: me } }); },
     mob(l) { if (subscribed) ch.send({ type: 'broadcast', event: 'mob', payload: { l, from: me } }); },
     fx(p) { if (subscribed) ch.send({ type: 'broadcast', event: 'fx', payload: { ...p, from: me } }); },
     /** kuşanılan eşyalar ([[yuva, kaynak]]) diğer oyunculara (presence) */
@@ -228,14 +230,14 @@ export function startNet({ sb, character, getLocal, onJoin, onLeave, onPos, onCh
     /** karakter boyutu (%) ve dönüşüm ({pid, b, bit}) diğer oyunculara */
     setBoyut(v) { v = Number(v) || 100; if (v === bo) return; bo = v; if (subscribed) track(); },
     setDon(d) { d = d || null; if (JSON.stringify(d) === JSON.stringify(don)) return; don = d; if (subscribed) track(); },
-    boyutYay(id, v) { genel.send({ type: 'broadcast', event: 'boyut', payload: { id: String(id), v } }); },
+    boyutYay(id, v) { if (genelHazir) genel.send({ type: 'broadcast', event: 'boyut', payload: { id: String(id), v } }); },
     /** aşınmış eşya çatlakları (parça anahtarı → kademe 1-3) herkese */
     setCatlak(x) { const j = JSON.stringify(x || null); if (j === JSON.stringify(ck)) return; ck = x || null; if (subscribed) sendMeta(true); },
     setGear(g) { const j = JSON.stringify(g); if (j === JSON.stringify(gear)) return; gear = g; if (subscribed) track(); },
     /** anlık konum/animasyon değişikliği (ör. koşu → yürüyüş) hemen gönderilsin */
     kick() { sendPos(true); },
     /** tek seferlik animasyon (saldırı, darbe, ölüm…) diğer oyunculara */
-    anim(n, hold = false, speed = 1) { ch.send({ type: 'broadcast', event: 'anim', payload: { id: me, n, h: hold ? 1 : 0, ...(speed && speed !== 1 ? { s: Math.round(speed * 100) / 100 } : {}) } }); },
+    anim(n, hold = false, speed = 1) { if (subscribed && sb.realtime.isConnected()) ch.send({ type: 'broadcast', event: 'anim', payload: { id: me, n, h: hold ? 1 : 0, ...(speed && speed !== 1 ? { s: Math.round(speed * 100) / 100 } : {}) } }); },
     /** ışınlanmadan önce: konum artık yazılmasın (yeni bölge konumunu ezmesin) */
     halt() { halted = true; try { ch.send({ type: "broadcast", event: "bye", payload: { id: me } }); } catch {} clearInterval(sendTimer); clearInterval(saveTimer); clearInterval(metaTimer); clearInterval(susT); setTimeout(() => { try { sb.removeChannel(ch); sb.removeChannel(genel); } catch {} }, 150); },
     stop() { clearInterval(sendTimer); clearInterval(saveTimer); save(true); sb.removeChannel(ch); sb.removeChannel(genel); },

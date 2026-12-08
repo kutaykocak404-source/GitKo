@@ -14,6 +14,7 @@ window.KO_BOOT = (async () => {
   const hold = () => new Promise(() => {});
   if (window.KO_CIKIS) await hold();   // geri/ileri ile gelindi: giriş ekranına yönlendiriliyor
   const { data: { session } } = await sb.auth.getSession();
+  if (session) (await import('./oturum.js')).oturumBaslat(sb);
   // doğrudan giriş (geliştirme): oyun.html?karakter=<id>
   const id = Number(new URLSearchParams(location.search).get('karakter'));
   let character = null;
@@ -21,6 +22,7 @@ window.KO_BOOT = (async () => {
   if (!character) {
     const { runLobby } = await import('./lobby.js');
     character = await runLobby({ sb, session });
+    (await import('./oturum.js')).oturumBaslat(sb);
   }
   document.title = `${character.name} · GitKo`;
   return { sb, session, character };
